@@ -9,19 +9,7 @@ const saltRounds = 10;
 // Middleware to parse JSON bodies
 app.use(express.json());
 
-/**
- * == API ENDPOINT TO GET ALL CARS ==
- */
-app.get('/api/cars', async (req, res) => {
-  try {
-    const sqlQuery = "SELECT * FROM Cars WHERE status = 'available'";
-    const [cars] = await db.query(sqlQuery);
-    res.status(200).json(cars);
-  } catch (error) {
-    console.error("Database error:", error);
-    res.status(500).json({ message: "Error fetching cars." });
-  }
-});
+// --- CUSTOMER AND AUTHENTICATION ENDPOINTS ---
 
 /**
  * == API ENDPOINT TO REGISTER A NEW CUSTOMER ==
@@ -88,8 +76,110 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
+// --- CARS ENDPOINTS (for Admins and Customers) ---
 
-// Start the server
+/**
+ * == API ENDPOINT TO GET ALL AVAILABLE CARS ==
+ */
+app.get('/api/cars', async (req, res) => {
+  try {
+    const sqlQuery = "SELECT * FROM Cars WHERE status = 'available'";
+    const [cars] = await db.query(sqlQuery);
+    res.status(200).json(cars);
+  } catch (error) {
+    console.error("Database error:", error);
+    res.status(500).json({ message: "Error fetching cars." });
+  }
+});
+
+/**
+ * == API ENDPOINT TO GET A SINGLE CAR ==
+ */
+app.get('/api/cars/:carId', async (req, res) => {
+  const { carId } = req.params;
+  
+  try {
+    const sqlQuery = "SELECT * FROM Cars WHERE car_id = ?";
+    const [cars] = await db.query(sqlQuery, [carId]);
+
+    if (cars.length === 0) {
+      return res.status(404).json({ message: "Car not found." });
+    }
+    
+    res.status(200).json(cars[0]);
+
+  } catch (error) {
+    console.error("Database error:", error);
+    res.status(500).json({ message: "Error fetching car." });
+  }
+});
+
+/**
+ * == API ENDPOINT TO ADD A NEW CAR (Admin) ==
+ */
+app.post('/api/cars', async (req, res) => {
+  const { make, model, year, license_plate, daily_rate, location_id, status } = req.body;
+
+  if (!make || !model || !license_plate || !daily_rate) {
+    return res.status(400).json({ message: "Missing required fields for car." });
+  }
+
+  try {
+    const sqlQuery = `
+      INSERT INTO Cars (make, model, year, license_plate, daily_rate, location_id, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `;
+    await db.query(sqlQuery, [
+      make, model, year, license_plate, daily_rate,
+      location_id || null, 
+      status || 'available'
+    ]);
+    
+    res.status(201).json({ message: "Car added successfully!" });
+
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ message: "License plate already exists." });
+    }
+    console.error("Database error:", error);
+    res.status(500).json({ message: "Error adding car." });
+  }
+});
+
+/**
+ * == API ENDPOINT TO UPDATE A CAR (Admin) ==
+ */
+app.put('/api/cars/:carId', async (req, res) => {
+  const { carId } = req.params;
+  const { daily_rate, status, location_id } = req.body;
+
+  if (!daily_rate || !status) {
+    return res.status(400).json({ message: "Missing required fields (daily_rate, status)." });
+  }
+
+  try {
+    const sqlQuery = `
+      UPDATE Cars 
+      SET daily_rate = ?, status = ?, location_id = ?
+      WHERE car_id = ?
+    `;
+    const [result] = await db.query(sqlQuery, [
+      daily_rate, status, location_id || null, carId
+    ]);
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Car not found." });
+    }
+
+    res.status(200).json({ message: "Car updated successfully." });
+
+  } catch (error) {
+    console.error("Database error:", error);
+    res.status(500).json({ message: "Error updating car." });
+  }
+});
+
+// --- THIS MUST BE AT THE VERY END OF THE FILE ---
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
 });
