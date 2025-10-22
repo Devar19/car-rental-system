@@ -83,7 +83,8 @@ app.post('/api/login', async (req, res) => {
  */
 app.get('/api/cars', async (req, res) => {
   try {
-    const sqlQuery = "SELECT * FROM Cars WHERE status = 'available'";
+    // FIX 1: Changed to 'Available'
+    const sqlQuery = "SELECT * FROM Cars WHERE status = 'Available'";
     const [cars] = await db.query(sqlQuery);
     res.status(200).json(cars);
   } catch (error) {
@@ -132,7 +133,7 @@ app.post('/api/cars', async (req, res) => {
     await db.query(sqlQuery, [
       make, model, year, license_plate, daily_rate,
       location_id || null, 
-      status || 'available'
+      status || 'Available' // FIX 2: Changed to 'Available'
     ]);
     
     res.status(201).json({ message: "Car added successfully!" });
@@ -153,6 +154,7 @@ app.put('/api/cars/:carId', async (req, res) => {
   const { carId } = req.params;
   const { daily_rate, status, location_id } = req.body;
 
+  // Note: When testing this in Postman, you must send 'Available', 'Rented', or 'Maintenance'
   if (!daily_rate || !status) {
     return res.status(400).json({ message: "Missing required fields (daily_rate, status)." });
   }
@@ -179,7 +181,60 @@ app.put('/api/cars/:carId', async (req, res) => {
   }
 });
 
-// --- THIS MUST BE AT THE VERY END OF THE FILE ---
+/**
+ * == API ENDPOINT TO CREATE A RESERVATION ==
+ */
+app.post('/api/reservations', async (req, res) => {
+  const { customer_id, car_id, start_date, end_date } = req.body;
+
+  if (!customer_id || !car_id || !start_date || !end_date) {
+    return res.status(400).json({ message: "Missing required fields for reservation." });
+  }
+
+  try {
+    // 1. Get the car's daily rate and status
+    const carQuery = "SELECT daily_rate, status FROM Cars WHERE car_id = ?";
+    const [cars] = await db.query(carQuery, [car_id]);
+
+    if (cars.length === 0) {
+      return res.status(404).json({ message: "Car not found." });
+    }
+    
+    // 2. Check if the car is available
+    // FIX 3: Changed to 'Available'
+    if (cars[0].status !== 'Available') {
+      return res.status(400).json({ message: "Car is not available for rent." });
+    }
+
+    // 3. Calculate the total cost
+    const dailyRate = cars[0].daily_rate;
+    const startDate = new Date(start_date);
+    const endDate = new Date(end_date);
+    // Calculate the number of days (add 1 to be inclusive)
+    const durationInDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+    const totalCost = durationInDays * dailyRate;
+
+    // 4. Insert the new reservation into the database
+    const reservationQuery = `
+      INSERT INTO Reservations (customer_id, car_id, start_date, end_date, total_cost)
+      VALUES (?, ?, ?, ?, ?)
+    `;
+    await db.query(reservationQuery, [customer_id, car_id, start_date, end_date, totalCost]);
+
+    // 5. IMPORTANT: Update the car's status to 'rented'
+    // FIX 4: Changed to 'Rented'
+    const updateCarQuery = "UPDATE Cars SET status = 'Rented' WHERE car_id = ?";
+    await db.query(updateCarQuery, [car_id]);
+
+    res.status(201).json({ message: "Reservation created successfully!" });
+
+  } catch (error) {
+    console.error("Database Error:", error);
+    res.status(500).json({ message: "Error creating reservation." });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
 });
+
