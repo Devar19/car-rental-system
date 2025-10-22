@@ -234,6 +234,35 @@ app.post('/api/reservations', async (req, res) => {
   }
 });
 
+/**
+ * == API ENDPOINT TO GET ALL RESERVATIONS (Admin) ==
+ */
+app.get('/api/reservations', async (req, res) => {
+  try {
+    // This query JOINS three tables to get all the useful info
+    const sqlQuery = `
+      SELECT 
+        r.reservation_id,
+        r.start_date,
+        r.end_date,
+        r.total_cost,
+        c.make,
+        c.model,
+        cust.first_name,
+        cust.last_name
+      FROM Reservations r
+      JOIN Cars c ON r.car_id = c.car_id
+      JOIN Customers cust ON r.customer_id = cust.customer_id
+    `;
+    const [reservations] = await db.query(sqlQuery);
+    res.status(200).json(reservations);
+    
+  } catch (error) {
+    console.error("Database error:", error);
+    res.status(500).json({ message: "Error fetching reservations." });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
 });
