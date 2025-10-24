@@ -8,8 +8,12 @@ const PORT = process.env.PORT || 3000;
 const saltRounds = 10;
 
 // --- MIDDLEWARE ---
-app.use(cors());
-app.use(express.json()); 
+app.use(cors({
+  origin: '*', // Allow requests from any origin (suitable for this project)
+  methods: ['GET', 'POST', 'PUT', 'DELETE'], // Allow common methods
+  allowedHeaders: ['Content-Type', 'Authorization'] // Allow necessary headers
+}));
+app.use(express.json()); // Middleware to parse JSON request bodies 
 
 // --- Basic Root Route for Health Check/Testing ---
 app.get('/', (req, res) => {
