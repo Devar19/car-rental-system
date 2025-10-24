@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Rental - Customer Portal</title>
+    <style>
+        /* All the beautiful CSS from your teammate's file */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .auth-section { background: white; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); max-width: 450px; margin: 0 auto; padding: 40px; }
+        .auth-tabs { display: flex; margin-bottom: 30px; border-bottom: 2px solid #e0e0e0; }
+        .auth-tab { flex: 1; padding: 15px; text-align: center; cursor: pointer; font-weight: 600; color: #666; transition: all 0.3s; border-bottom: 3px solid transparent; }
+        .auth-tab.active { color: #667eea; border-bottom-color: #667eea; }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; }
+        .form-group input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; transition: border-color 0.3s; }
+        .form-group input:focus { outline: none; border-color: #667eea; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); }
+        .dashboard { display: none; }
+        .dashboard.active { display: block; }
+        .welcome-bar { background: white; border-radius: 15px; padding: 25px; margin-bottom: 30px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .welcome-bar h2 { color: #333; font-size: 1.8em; }
+        .btn-logout { padding: 10px 25px; background: #f44336; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .btn-logout:hover { background: #d32f2f; transform: translateY(-2px); }
+        .cars-section { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        .cars-section h3 { color: #333; font-size: 1.6em; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 3px solid #667eea; }
+        .cars-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+        .car-card { border: 2px solid #e0e0e0; border-radius: 12px; padding: 25px; transition: all 0.3s; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
+        .car-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.15); border-color: #667eea; }
+        .car-card h4 { color: #333; font-size: 1.4em; margin-bottom: 15px; }
+        .car-info { margin-bottom: 15px; }
+        .car-info p { color: #555; margin: 8px 0; font-size: 14px; }
+        /* Using ₹ symbol as your teammate did */
+        .car-info .price { font-size: 1.3em; color: #667eea; font-weight: 700; margin-top: 15px; } 
+        .btn-book { width: 100%; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-book:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 15px; padding: 35px; max-width: 500px; width: 90%; box-shadow: 0 10px 50px rgba(0,0,0,0.3); animation: slideIn 0.3s ease; position: relative; }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { margin-bottom: 25px; }
+        .modal-header h3 { color: #333; font-size: 1.6em; }
+        .car-details { background: #f5f7fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .car-details p { margin: 5px 0; color: #555; }
+        .modal-body { margin-bottom: 25px; }
+        .date-group { margin-bottom: 20px; }
+        .date-group label { display: block; margin-bottom: 8px; color: #333; font-weight: 600; }
+        .date-group input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; }
+        .date-group input:focus { outline: none; border-color: #667eea; }
+        .modal-footer { display: flex; gap: 15px; }
+        .btn-cancel { flex: 1; padding: 12px; background: #e0e0e0; color: #333; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-cancel:hover { background: #ccc; }
+        .btn-confirm { flex: 1; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-confirm:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .loading { text-align: center; padding: 40px; color: #666; font-size: 1.2em; }
+        .no-cars { text-align: center; padding: 60px 20px; color: #999; }
+        .no-cars h4 { font-size: 1.5em; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 Premium Car Rentals</h1>
+            <p>Your journey begins here</p>
+        </div>
+
+        <!-- Authentication Section -->
+        <div class="auth-section" id="authSection">
+            <div class="auth-tabs">
+                <div class="auth-tab active" onclick="switchTab('login')">Login</div>
+                <div class="auth-tab" onclick="switchTab('register')">Register</div>
+            </div>
+
+            <!-- Login Form -->
+            <div class="auth-form active" id="loginForm">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter your password">
+                </div>
+                <button class="btn btn-primary" onclick="handleLogin()">Login</button>
+            </div>
+
+            <!-- Register Form -->
+            <div class="auth-form" id="registerForm">
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input type="text" id="regFirstName" placeholder="Enter first name">
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input type="text" id="regLastName" placeholder="Enter last name">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="tel" id="regPhone" placeholder="Enter phone number">
+                </div>
+                <div class="form-group">
+                    <label>License Number</label>
+                    <input type="text" id="regLicense" placeholder="Enter license number">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="regPassword" placeholder="Create a password">
+                </div>
+                <button class="btn btn-primary" onclick="handleRegister()">Register</button>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div class="dashboard" id="dashboard">
+            <div class="welcome-bar">
+                <h2>Welcome back, <span id="userName">User</span>! 👋</h2>
+                <button class="btn-logout" onclick="handleLogout()">Logout</button>
+            </div>
+
+            <div class="cars-section">
+                <h3>Available Cars</h3>
+                <div class="cars-grid" id="carsGrid">
+                    <div class="loading">Loading available cars...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div class="modal" id="bookingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Book Your Car</h3>
+            </div>
+            <div class="car-details" id="carDetails">
+                <!-- Car details will be inserted here -->
+            </div>
+            <div class="modal-body">
+                <div class="date-group">
+                    <label>Start Date</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div class="date-group">
+                    <label>End Date</label>
+                    <input type="date" id="endDate">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-confirm" onclick="confirmBooking()">Confirm Booking</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        // This is the "connection" to your backend
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        // --- GLOBAL STATE ---
+        let currentCustomerId = null;
+        let selectedCarId = null;
+        let selectedCarData = null;
+        let currentUserName = '';
+
+        // --- AUTH FUNCTIONS ---
+        function switchTab(tab) {
+            const loginTab = document.querySelector('.auth-tab:first-child');
+            const registerTab = document.querySelector('.auth-tab:last-child');
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+
+            if (tab === 'login') {
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                loginForm.classList.add('active');
+                registerForm.classList.remove('active');
+            } else {
+                registerTab.classList.add('active');
+                loginTab.classList.remove('active');
+                registerForm.classList.add('active');
+                loginForm.classList.remove('active');
+            }
+        }
+
+        // --- LIVE API CALL ---
+        async function handleRegister() {
+            const firstName = document.getElementById('regFirstName').value;
+            const lastName = document.getElementById('regLastName').value;
+            const email = document.getElementById('regEmail').value;
+            const phone = document.getElementById('regPhone').value;
+            const license = document.getElementById('regLicense').value; // Matches server.js
+            const password = document.getElementById('regPassword').value;
+
+            if (!firstName || !lastName || !email || !phone || !license || !password) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        first_name: firstName,
+                        last_name: lastName,
+                        email: email,
+                        phone: phone,
+                        license: license, // Use 'license' to match server.js
+                        password: password
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert('Registration successful! Please login.');
+                    switchTab('login');
+                    // Pre-fill login form
+                    document.getElementById('loginEmail').value = email;
+                    // Clear register form
+                    document.getElementById('regFirstName').value = '';
+                    document.getElementById('regLastName').value = '';
+                    document.getElementById('regEmail').value = '';
+                    document.getElementById('regPhone').value = '';
+                    document.getElementById('regLicense').value = '';
+                    document.getElementById('regPassword').value = '';
+                } else {
+                    alert('Registration failed: ' + (result.message || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Registration error: ' + error.message);
+            }
+        }
+
+        // --- LIVE API CALL ---
+        async function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                alert('Please enter email and password');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.customer_id) {
+                    // --- SAVE USER STATE ---
+                    currentCustomerId = result.customer_id;
+                    currentUserName = result.first_name; // Server sends this now
+
+                    // Update welcome message
+                    document.getElementById('userName').textContent = currentUserName;
+                    
+                    // Hide auth section, show dashboard
+                    document.getElementById('authSection').style.display = 'none';
+                    document.getElementById('dashboard').classList.add('active');
+                    
+                    // Load available cars
+                    loadCars();
+                } else {
+                    alert('Login failed: ' + (result.message || 'Invalid credentials'));
+                }
+            } catch (error) {
+                alert('Login error: ' + error.message);
+            }
+        }
+        
+        function handleLogout() {
+            currentCustomerId = null;
+            currentUserName = '';
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('dashboard').classList.remove('active');
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('carsGrid').innerHTML = ''; // Clear cars
+        }
+
+        // --- CAR & BOOKING FUNCTIONS ---
+
+        // --- LIVE API CALL ---
+        async function loadCars() {
+            const carsGrid = document.getElementById('carsGrid');
+            carsGrid.innerHTML = '<div class="loading">Loading available cars...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/cars`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const cars = await response.json();
+
+                if (cars.length === 0) {
+                    carsGrid.innerHTML = `
+                        <div class="no-cars">
+                            <h4>No cars available</h4>
+                            <p>All cars are currently booked. Please check back later!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                carsGrid.innerHTML = '';
+                cars.forEach(car => {
+                    const carCard = document.createElement('div');
+                    carCard.className = 'car-card';
+                    // Use backticks and JSON.stringify to safely pass the car object
+                    // Using teammate's '₹' symbol and formatting
+                    carCard.innerHTML = `
+                        <h4>${car.make} ${car.model}</h4>
+                        <div class="car-info">
+                            <p><strong>Year:</strong> ${car.year}</p>
+                            <p><strong>License Plate:</strong> ${car.license_plate}</p>
+                            <p class="price">₹${parseFloat(car.daily_rate).toFixed(2)}/day</p>
+                        </div>
+                        <button class="btn-book" onclick='openBookingModal(${JSON.stringify(car)})'>Book Now</button>
+                    `;
+                    carsGrid.appendChild(carCard);
+                });
+            } catch (error) {
+                console.error('Error loading cars:', error);
+                carsGrid.innerHTML = `
+                    <div class="no-cars">
+                        <h4>Error loading cars</h4>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function openBookingModal(carData) {
+            selectedCarData = carData;
+            selectedCarId = carData.car_id;
+            
+            // Display car details in modal
+            document.getElementById('carDetails').innerHTML = `
+                <p><strong>Selected Car:</strong> ${carData.make} ${carData.model}</p>
+                <p><strong>Year:</strong> ${carData.year}</p>
+                <p><strong>Daily Rate:</strong> ₹${parseFloat(carData.daily_rate).toFixed(2)}/day</p>
+            `;
+            
+            document.getElementById('bookingModal').classList.add('active');
+            
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').min = today;
+            document.getElementById('endDate').min = today;
+            document.getElementById('startDate').value = '';
+            document.getElementById('endDate').value = '';
+        }
+
+        function closeModal() {
+            document.getElementById('bookingModal').classList.remove('active');
+            document.getElementById('startDate').value = '';
+            document.getElementById('endDate').value = '';
+            selectedCarId = null;
+            selectedCarData = null;
+        }
+
+        // --- LIVE API CALL ---
+        async function confirmBooking() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both start and end dates');
+                return;
+            }
+
+            if (new Date(endDate) <= new Date(startDate)) {
+                alert('End date must be after start date');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/reservations`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customer_id: currentCustomerId,
+                        car_id: selectedCarId,
+                        start_date: startDate,
+                        end_date: endDate
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert('Booking successful! Your reservation has been confirmed.');
+                    closeModal();
+                    // Refresh car list
+                    loadCars();
+                } else {
+                    alert('Booking failed: ' + (result.message || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Booking error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
