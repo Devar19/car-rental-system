@@ -4,7 +4,7 @@ const db = require('./db'); // Our db.js file
 const cors = require('cors');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const saltRounds = 10;
 
 // --- MIDDLEWARE ---
@@ -271,6 +271,6 @@ app.get('/api/reservations', async (req, res) => {
 });
 
 // START THE SERVER
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server is running on port ${PORT}`);
 });
