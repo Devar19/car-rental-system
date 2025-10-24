@@ -1,40 +1,29 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
-const db = require('./db'); // Our db.js file
+const db = require('./db'); // Our db.js file (should point to localhost)
 const cors = require('cors');
-require('dotenv').config(); // Load .env file variables
-
-console.log("--- Server process started ---");
+// Removed require('dotenv').config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = 3000; // Use fixed port 3000 for local dev
 const saltRounds = 10;
 
 // --- MIDDLEWARE ---
-console.log("Setting up middleware...");
-app.use(cors({
-  origin: '*', // Allow requests from any origin
-  methods: ['GET', 'POST', 'PUT', 'DELETE'], // Allow common methods
-  allowedHeaders: ['Content-Type', 'Authorization'] // Allow necessary headers
-}));
+app.use(cors()); // Keep CORS for local development ease
 app.use(express.json()); // Middleware to parse JSON request bodies
-console.log("Middleware setup complete.");
 
-// --- Basic Root Route for Health Check/Testing ---
+// --- Basic Root Route (Optional but harmless) ---
 app.get('/', (req, res) => {
-  console.log(`>>> Received request for / from ${req.ip}`);
-  res.status(200).send('Car Rental API is running!');
+  res.status(200).send('Car Rental API is running locally!');
 });
 
 // --- DEFINE API ROUTER ---
 const apiRouter = express.Router(); // Create a new router instance
 
 // --- MOUNT API ROUTES onto apiRouter ---
-// (All routes previously starting with '/api/...' now start with '/' relative to apiRouter)
 
 // --- CUSTOMER AND AUTHENTICATION ENDPOINTS ---
 apiRouter.post('/register', async (req, res) => {
-  console.log(`>>> Received request for /api/register from ${req.ip}`); // Added Log
   const { first_name, last_name, email, phone, license, password } = req.body;
   if (!email || !password || !first_name || !license) {
     return res.status(400).json({ message: "Missing required fields." });
@@ -54,7 +43,6 @@ apiRouter.post('/register', async (req, res) => {
 });
 
 apiRouter.post('/login', async (req, res) => {
-  console.log(`>>> Received request for /api/login from ${req.ip}`); // Added Log
   const { email, password } = req.body;
   if (!email || !password) {
     return res.status(400).json({ message: "Email and password are required." });
@@ -84,7 +72,6 @@ apiRouter.post('/login', async (req, res) => {
 
 // --- CARS ENDPOINTS ---
 apiRouter.get('/cars', async (req, res) => { // GET /api/cars (Available for Customers)
-  console.log(`>>> Received request for /api/cars from ${req.ip}`); // Added Log
   try {
     const sqlQuery = "SELECT * FROM Cars WHERE status = 'Available'";
     const [cars] = await db.query(sqlQuery);
@@ -96,7 +83,6 @@ apiRouter.get('/cars', async (req, res) => { // GET /api/cars (Available for Cus
 });
 
 apiRouter.get('/cars/all', async (req, res) => { // GET /api/cars/all (All for Admin)
-  console.log(`>>> Received request for /api/cars/all from ${req.ip}`); // Added Log
   try {
     const sqlQuery = "SELECT * FROM Cars ORDER BY car_id";
     const [cars] = await db.query(sqlQuery);
@@ -109,7 +95,6 @@ apiRouter.get('/cars/all', async (req, res) => { // GET /api/cars/all (All for A
 
 apiRouter.get('/cars/:carId', async (req, res) => { // GET /api/cars/:carId (Single Car)
   const { carId } = req.params;
-  console.log(`>>> Received request for /api/cars/${carId} from ${req.ip}`); // Added Log
   try {
     const sqlQuery = "SELECT * FROM Cars WHERE car_id = ?";
     const [cars] = await db.query(sqlQuery, [carId]);
@@ -124,7 +109,6 @@ apiRouter.get('/cars/:carId', async (req, res) => { // GET /api/cars/:carId (Sin
 });
 
 apiRouter.post('/cars', async (req, res) => { // POST /api/cars (Add Car - Admin)
-  console.log(`>>> Received request POST /api/cars from ${req.ip}`); // Added Log
   const { make, model, year, license_plate, daily_rate, location_id, status } = req.body;
   if (!make || !model || !license_plate || !daily_rate) {
     return res.status(400).json({ message: "Missing required fields for car." });
@@ -144,7 +128,6 @@ apiRouter.post('/cars', async (req, res) => { // POST /api/cars (Add Car - Admin
 
 apiRouter.put('/cars/:carId', async (req, res) => { // PUT /api/cars/:carId (Update Car - Admin)
   const { carId } = req.params;
-  console.log(`>>> Received request PUT /api/cars/${carId} from ${req.ip}`); // Added Log
   const { daily_rate, status, location_id } = req.body;
   if (!daily_rate || !status) {
     return res.status(400).json({ message: "Missing required fields for update (daily_rate, status)." });
@@ -168,7 +151,6 @@ apiRouter.put('/cars/:carId', async (req, res) => { // PUT /api/cars/:carId (Upd
 
 // --- RESERVATIONS ENDPOINTS ---
 apiRouter.post('/reservations', async (req, res) => { // POST /api/reservations (Create Reservation)
-  console.log(`>>> Received request POST /api/reservations from ${req.ip}`); // Added Log
   const { customer_id, car_id, start_date, end_date } = req.body;
   if (!customer_id || !car_id || !start_date || !end_date) {
     return res.status(400).json({ message: "Missing required fields for reservation." });
@@ -189,10 +171,16 @@ apiRouter.post('/reservations', async (req, res) => { // POST /api/reservations 
     const startDate = new Date(start_date);
     const endDate = new Date(end_date);
     const durationInMs = endDate.getTime() - startDate.getTime();
-    const durationInDays = Math.ceil(durationInMs / (1000 * 60 * 60 * 24)) + 1;
-    if (durationInDays <= 0) {
+     if (durationInMs < 0) { // Check if end date is before start date
+         await db.query('ROLLBACK');
+         return res.status(400).json({ message: "End date cannot be before start date." });
+    }
+    // Calculate days inclusive: Add 1 day worth of milliseconds before dividing
+    const durationInDays = Math.ceil((durationInMs + (1000 * 60 * 60 * 24)) / (1000 * 60 * 60 * 24));
+
+    if(durationInDays <= 0) { // Safety check
       await db.query('ROLLBACK');
-      return res.status(400).json({ message: "End date must be after start date." });
+      return res.status(400).json({ message: "End date must be on or after start date." });
     }
     const totalCost = durationInDays * dailyRate;
     const reservationQuery = `INSERT INTO Reservations (customer_id, car_id, start_date, end_date, total_cost, status) VALUES (?, ?, ?, ?, ?, 'Confirmed')`;
@@ -204,7 +192,7 @@ apiRouter.post('/reservations', async (req, res) => { // POST /api/reservations 
   } catch (error) {
     await db.query('ROLLBACK');
     console.error("Database Error creating reservation:", error);
-    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+     if (error.code === 'ER_NO_REFERENCED_ROW_2' && error.sqlMessage.includes('customer_id')) {
          return res.status(404).json({ message: "Customer ID not found." });
     }
     res.status(500).json({ message: "Error creating reservation." });
@@ -212,7 +200,6 @@ apiRouter.post('/reservations', async (req, res) => { // POST /api/reservations 
 });
 
 apiRouter.get('/reservations', async (req, res) => { // GET /api/reservations (All Reservations - Admin)
-  console.log(`>>> Received request for /api/reservations from ${req.ip}`); // Added Log
   try {
     const sqlQuery = `SELECT r.reservation_id, r.start_date, r.end_date, r.total_cost, r.status, c.make, c.model, cust.first_name, cust.last_name FROM Reservations r JOIN Cars c ON r.car_id = c.car_id JOIN Customers cust ON r.customer_id = cust.customer_id ORDER BY r.start_date DESC`;
     const [reservations] = await db.query(sqlQuery);
@@ -227,6 +214,7 @@ apiRouter.get('/reservations', async (req, res) => { // GET /api/reservations (A
 app.use('/api', apiRouter); // Mount the router at the /api prefix
 
 // --- START THE SERVER ---
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server is running on port ${PORT}`);
+// Listen only on localhost for local development
+app.listen(PORT, () => {
+  console.log(`Server is running locally on http://localhost:${PORT}`);
 });
