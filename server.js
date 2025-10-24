@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
-const db = require('./db'); // Our db.js file
+const db = require('./db'); // The db.js file
 const cors = require('cors');
 
 const app = express();
@@ -10,6 +10,11 @@ const saltRounds = 10;
 // --- MIDDLEWARE ---
 app.use(cors());
 app.use(express.json()); 
+
+// --- Basic Root Route for Health Check/Testing ---
+app.get('/', (req, res) => {
+  res.status(200).send('Car Rental API is running!');
+});
 
 // API ENDPOINT TO REGISTER A NEW CUSTOMER
 
